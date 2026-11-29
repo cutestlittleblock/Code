@@ -13,20 +13,34 @@ except ModuleNotFoundError:pass
 import calculation as c;import transformer as t
 class EmptyError(Exception):pass
 #初始化声明
+
+#---defblock---#
+
+def functpop(o,x):
+    """该函数用于处理栈内函数组元素喵"""
+    if o in ("sin","cos","tan","cot","sec","csc"):return c.trigonometric(o,x)
+    if o in ("arcsin","asin","arccos","acos","arctan","atan"):return c.antrigonometric(o,x)
+    if o in ("ln","lg"):return c.logarithm(o,x)
+    if o in ("sh","sinh","ch","cosh","th","tanh"):return c.hyperbolic(o,x)
+    if o in ("arsh","ash","arsinh","asinh","arch","ach",
+             "arcosh","acosh","arth","ath","artanh","atanh"):return c.anhyperbolic(o,x)
+
+#---defblock---#
+
 def stack(put):
     """该函数用于将输入栈进行分栈计算喵，并返回最终结果喵"""
     num=[];ope=[]#双栈
     constent={"e":c.e(),"π":c.pi(),"pi":c.pi(),"inf":c.inf}#常数
-    operator_tuple=("+","-","*","/","//","%","@","^","!","!!")#算符组
+    operator_tuple=("+","-","*","/","//","%","@","^","~","!","!!")#算符组
     function_tuple=(
                     "sin","cos","tan","cot","sec","csc",#三角函数
                     "arcsin","asin","arccos","acos","arctan","atan",#反三角函数
-                    "ln","lg","log","~",#对数函数
+                    "ln","lg",#对数函数
                     "sh","sinh","ch","cosh","th","tanh",#双曲函数
                     "arsh","ash","arsinh","asinh","arch","ach","arcosh","acosh","arth","ath","artanh","atanh"#反双曲函数
                     )#函数组
     brackt_pair={")":"(",">":"<"}#括号对
-    operator_weight={"+":1,"-":1,"*":2,"/":2,"//":2,"%":2,"@":3,"^":4,"(":0,"<":0}#算符权重
+    operator_weight={"+":1,"-":1,"*":2,"/":2,"//":2,"%":2,"@":3,"^":4,"~":5,"(":0,"<":0}#算符权重
     #初始化声明
     if not put:raise EmptyError
     #非法输入检测
@@ -72,7 +86,10 @@ def stack(put):
                     y=num.pop();x=num.pop();o=ope.pop()
                     num.append(c.basic(x,o,y))
                 ope.append("*")
-
+            if ope and ope[-1] in function_tuple:num.append(functpop(ope.pop(),num.pop()))
+            #函数判断
+        elif p in function_tuple:ope.append(p)
+        #函数入栈
         else:
         #数字与角度入栈
             if p in ("e","pi","π","i"):num.append(constent[p] if p != "i" else (0,10**t.P))
@@ -88,6 +105,8 @@ def stack(put):
                     y=num.pop();x=num.pop();o=ope.pop()
                     num.append(c.basic(x,o,y))
                 ope.append("*")
+            if ope and ope[-1] in function_tuple:num.append(functpop(ope.pop(),num.pop()))
+            #函数判断
 
     while ope:
     #清栈

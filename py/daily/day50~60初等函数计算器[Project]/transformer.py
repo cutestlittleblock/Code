@@ -18,7 +18,7 @@ token=re.compile(
                 \(|\)|<|>|#括号与绝对值
                 sin|cos|tan|cot|sec|csc|#三角函数
                 arcsin|asin|arccos|acos|arctan|atan|#反三角函数
-                ln|lg|log|~|#对数函数
+                ln|lg|~|#对数函数
                 sh|sinh|ch|cosh|th|tanh|#双曲函数
                 arsh|ash|arsinh|asinh|arch|ach|arcosh|acosh|arth|ath|artanh|atanh#反双曲函数
                 """,

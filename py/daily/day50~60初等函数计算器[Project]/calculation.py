@@ -12,7 +12,7 @@ try:
 except ModuleNotFoundError:pass
 #调用打包复制工具(可删,以下为正文)
 #=========计算包=========#
-import transformer as t;import information as i
+import transformer as t;import information
 inf=1e303;zoom=None;block_set={"reduce","arg","ipow","exp","arctan","arth","ln"}
 class CalculateError(Exception):pass
 #初始化声明
@@ -23,6 +23,7 @@ def Zoom(calfunc):
     """缩放装饰器用于给出缩放精度喵"""
     def wrapper(*args):
         """前面参数为运算数，最后一个参数为运算符喵"""
+        information.c_Zoom
         global zoom
         zoom=10**t.P;cal=[]
         #参数初始化
@@ -39,13 +40,13 @@ def Zoom(calfunc):
 
 @Zoom
 def basic(x,o,y):
-    """该函数用于进行基本四则及幂运算喵"""
+    """该函数用于进行基本四则及处理指对运算喵"""
 
     evaluation={
                 "+":lambda x,y:x+y,"-":lambda x,y:x-y,
-                "*":lambda x,y:x*y//zoom,"/":lambda x,y:reduce([x,y]),
-                "//":lambda x,y:(x*zoom)//y,"%":lambda x,y:x%y,
-                "@":lambda x,y:x*y,"^":exponent
+                "*":lambda x,y:x*y//zoom,"@":lambda x,y:x*y,
+                "/":lambda x,y:reduce([x,y]),"//":lambda x,y:(x*zoom)//y,"%":lambda x,y:x%y,
+                "^":lambda x,y:exponent(x,y),"~":lambda x,y:(ln(x)*zoom)//ln(y)
                 }#推导式
     #初始化声明
     if isinstance(x,tuple) or isinstance(y,tuple):
@@ -59,6 +60,7 @@ def basic(x,o,y):
         elif o in ("*","@"):return (evaluation[o](xr,yr)-evaluation[o](xi,yi),evaluation[o](xr,yi)+evaluation[o](xi,yr))
         elif o == "/":return (evaluation["//"](xr*yr+xi*yi,yi*yi+yr*yr),evaluation["//"](xi*yr-xr*yi,yi*yi+yr*yr))
         elif o == "^":return exponent(x,y)
+        elif o == "~":return basic(ln(x),"//",ln(y))
         else:raise CalculateError("复数不能整除喵" if o=="//" else "复数不能取模喵")
 
     if isinstance(x,list) or isinstance(y,list):
@@ -69,6 +71,7 @@ def basic(x,o,y):
         if o in ("*","@"):return reduce([sorx*sory,dendx*dendy])
         if o == "/":return reduce([sorx*dendy,dendx*sory])
         if o == "^":return reduce([exponent(sorx,y),exponent(dendx,y)])
+        if o == "~":return basic([ln(sorx)-ln(dendx),"//",ln(sory)-ln(dendy)])
         if o == "//":return (x[0]*zoom)//x[1]
         if o == "%":return basic(x,"//",None)%basic(y,"//",None)
 
@@ -182,9 +185,13 @@ def arctan(x):
             #T{n}=(-1)^n*x^(2n+1)/(2n+1);T{n}=-T{n-1}*x^2*(2n-1)/(2n+1)--ZOOM-->T{n}=-T{n-1}*x*x*(2n-1)//(zoom*zoom*(2n+1))
             #首项自带缩放,后续项去缩放
         return atanx
-    else:pass###
+    else:
     #复数域反正切处理
-
+        z=x;r,i=z
+        if r == 0 and absolute(i) == zoom:raise CalculateError("反正切函数在±i处为无定义极点喵,趋于±∞喵")
+        r,i=arth((-i,r))
+        return (i,-r)#arctan(z)=arth(iz)/i=-i*arth(iz)
+  
 #---defblock---#
 
 @Zoom
@@ -225,7 +232,7 @@ def ln(x):
     if isinstance(x,list):x=basic(x,"//",None)
     #去分式
     if x == 2*10**t.P:return 2*arth(basic("1","/","3"))
-    if x == 10*10**t.P:return 3*ln2()+2*arth("5","/","4")
+    if x == 10*10**t.P:return basic(3*ln2(),"+",basic(2 , "*" , arth(basic("5","/","4")) ))
     #ln2,ln10的特殊值处理
     lnx=None;k=0
     if isinstance(x,tuple):
@@ -253,7 +260,7 @@ def ln(x):
 @Zoom
 def exponent(x,y):
     """幂函数用于计算乘方喵"""
-    i.c_exponent
+    information.c_exponent
     if isinstance(x,tuple) or isinstance(y,tuple):return exp(basic(y,"*",ln(x)))
     #复数幂
     else:
@@ -299,6 +306,8 @@ def absolute(x):
 @Zoom
 def gamma(x,o):
     """伽马函数用于计算(双)阶乘喵"""
+    if isinstance(x,list):x=basic(x,"//",None)
+    #去分式
     if o == "!!":
     #双阶乘计算
         try:
@@ -312,34 +321,69 @@ def gamma(x,o):
     if o=="!":
     #常规阶乘计算
         try:
+        #人畜无害的正整数阶乘呀~
             if x%zoom or x<0:raise ValueError
-            if not x%zoom and x<0:raise CalculateError("负整数阶乘为无定义极点喵,趋于∞喵")
             x//=zoom;y=x
             if x == 0:return zoom
             for n in range(x-1,1,-1):y*=n
             return y*zoom
-        except (ValueError, TypeError):pass
+        except (ValueError, TypeError):
+        #g a m m a 函 数 Σ(っ °Д °;)っ
+            gammaz=None
+            #Γ(z+1)=(z)!,我们用gamma(z)表示(z)!
+            if isinstance(x,list):x=basic(x,"//",None)
+            #去分式
+            r,i=(x if isinstance(x,tuple) else (x,0))
+            if i == 0 and r % zoom == 0 and r < 0:raise CalculateError("负整数阶乘为无定义极点喵,趋于∞喵")
+            N=int((t.precision+3)/2.73)
+            #Γ函数只对大数精确，故我们将较小的输入抬升N个数构成斯特林精度项(用Γ((z+1)+N)间接计算gamma(z))，若输入足够大则Stirling=0
+            #N由精度决定:N=(p+3)/e
+            Stirling=max(0,(N*zoom-r)//zoom)
+            #斯特林精度项
+            Bn=B2(int(3.14*N))
+            #伯努利余项
+            Z=(r+(Stirling+1)*zoom,i)
+            #gamma(z)不好直接处理,加入一个大的精度项实现近似处理Γ(z+(Stirling+1))=gamma(Z)
+            LnZ=basic(
+                      basic(
+                            basic(
+                                  basic( Z , "-" , zoom//2 ) , "*" , ln(Z) 
+                                  ) , "-" , Z
+                            ), "+" , (ln2()+ln(pi()))//2
+                      )#我们用Lnx表示ln(x!)即ln(gamma(x))
+            w=Z
+            for b in Bn:
+                w=basic(w,"*",Z*Z)
+                Bn=basic(b,"/",w)
+                LnZ=basic(LnZ,"+",Bn)
+            #伯努利余项Bn=∑(B/Z^(2k+1)),k=0→n
+            #LnZ=(Z-1/2)ln(Z)-Z+ln(2pi)/2+Bn
+            gammaZ=exp(LnZ)
+            for n in range(Stirling,0,-1):gammaz=basic(gammaZ,"/",(r+n*zoom,i))
+            #gamma(z)=gamma(Z)/Stirling!=gamma(Z)/Striling/Striling-1/...=Γ(z+1)
+            return gammaz if isinstance(x,tuple) else gammaz[0]
 
 #---defblock---#
 
 @Zoom
-def logarithm(o,x,y):
+def logarithm(o,x):
     """对数函数用于计算log(x)喵"""
+    if isinstance(x,list):x=basic(x,"//",None)
+    #去分式
     lnx=ln(x)
-    if y != None:lny=ln(y)
-    #一般底数的真数计算
     evaluation={
                 "ln":lambda:lnx,
                 "lg":lambda:basic(lnx,"/",ln10()),
-                "log":lambda:basic(lnx,"/",lny)
                 }#推导式
     return evaluation[o]()
 
 #---defblock---#
 
 @Zoom
-def trigono(o,x):
-    """三角函数用于计算sin/cos/tan/cot/sec/csc喵"""
+def trigonometric(o,x):
+    """三角函数用于计算sin(x)/cos(x)/tan(x)/cot(x)/sec(x)/csc(x)喵"""
+    if isinstance(x,list):x=basic(x,"//",None)
+    #去分式
     sinx=None;cosx=None;sinz=None;cosz=None
     if not isinstance(x,tuple):
     #实数域三角函数
@@ -348,7 +392,8 @@ def trigono(o,x):
     else:
     #复数域三角函数
         z=x;r,i=z
-        sinz=basic(basic(exp((-i,r)),"-",exp((i,-r))),"/",(0,2*zoom));cosz=basic(basic(exp((-i,r)),"+",exp((i,-r))),"/",2*zoom)
+        sinz=basic(basic(exp((-i,r)),"-",exp((i,-r))),"/",(0,2*zoom))
+        cosz=basic(basic(exp((-i,r)),"+",exp((i,-r))),"/",2*zoom)
         #sinz=(e^(-iz)-e^(iz))/(2i);cosz=(e^(-iz)+e^(iz))/2;z*i=(r,i)*i=(-i,r)复平面旋转
     evaluation={
                 "sin":lambda:sinx if sinx != None else sinz,
@@ -357,6 +402,53 @@ def trigono(o,x):
                 "cot":lambda:basic(cosx,"/",sinx) if cosx != None else basic(cosz,"/",sinz),
                 "sec":lambda:basic(zoom,"/",cosx) if cosx != None else basic(zoom,"/",cosz),
                 "csc":lambda:basic(zoom,"/",sinx) if sinx != None else basic(zoom,"/",sinz)
+                }#推导式
+    return evaluation[o]()
+
+#---defblock---#
+
+@Zoom
+def hyperbolic(o,x):
+    """双曲函数用于计算sh(x)/ch(x)/th(x)喵"""
+    if isinstance(x,list):x=basic(x,"//",None)
+    #去分式
+    shx=(exp(x)-exp(-x))//2;chx=(exp(x)+exp(-x))//2
+    evaluation={
+                "sh":lambda:shx,"sinh":lambda:shx,
+                "ch":lambda:chx,"cosh":lambda:chx,
+                "th":lambda:basic(shx,"//",chx),
+                "tanh":lambda:basic(shx,"//",chx)
+                }#推导式
+    return evaluation[o]()
+
+#---defblock---#
+
+@Zoom
+def antrigonometric(o,x):
+    """反三角函数用于计算arcsin(x)/arccos(x)/arctan(x)喵"""
+    if isinstance(x,list):x=basic(x,"//",None)
+    #去分式
+    evaluation={
+                "arcsin":lambda:arctan(basic(x,"//",exp(ln(1-x*x)//2))),
+                "asin":lambda:arctan(basic(x,"//",exp(ln(1-x*x)//2))),
+                "arccos":lambda:pi()//2-arctan(basic(x,"//",exp(ln(1-x*x)//2))),
+                "acos":lambda:pi()//2-arctan(basic(x,"//",exp(ln(1-x*x)//2))),
+                "arctan":lambda:arctan(x),"atan":lambda:arctan(x)
+                }
+    return evaluation[o]()
+
+#---defblock---#
+
+@Zoom
+def anhyperbolic(o,x):
+    """反双曲函数用于计算arsh(x)/arch(x)/arth(x)喵"""
+    if isinstance(x,list):x=basic(x,"//",None)
+    #去分式
+    evaluation={
+                "arsh":lambda:ln(x+exp(ln(x*x+1)//2)),"ash":lambda:ln(x+exp(ln(x*x+1)//2)),
+                "arsinh":lambda:ln(x+exp(ln(x*x+1)//2)),"arch":lambda:ln(x+exp(ln(x*x-1)//2)),
+                "ach":lambda:ln(x+exp(ln(x*x-1)//2)),"arcosh":lambda:ln(x+exp(ln(x*x-1)//2)),
+                "arth":lambda:arth(x),"ath":lambda:arth(x),"artanh":lambda:arth(x)
                 }#推导式
     return evaluation[o]()
 
@@ -380,3 +472,30 @@ def ln10():
     if t.P not in Xlog:Xlog[t.P]=ln(10*10**t.P)
     return Xlog[t.P]
 #莫比乌斯变换:lnx=2arth((x-1)/(x+1));ln10=3ln2+ln(5/4)=3ln2+2*arth(5/4)
+
+#---defblock---#
+
+Bernoulli=[[1,1]]
+#伯努利余项缓存
+def B2(n):
+    if n < len(Bernoulli)+1:return Bernoulli
+    #缓存命中
+    else:
+    #缓存未命中
+        while n < len(Bernoulli):
+        #加项
+            sigma=0
+            for i,b in enumerate(Bernoulli):
+                i+=1
+
+                C=2*n+1;behind=2*n
+                for _ in range(2*i):
+                    C*=behind;behind-=1
+                C=C//(2*i)
+                #计算组合数
+                sigma=sigma+(C*b)
+            #计算Σ
+            B_2n=basic(basic("1","//",f"{2*n+1}") , "*" , basic(basic(f"{2*n-1}","//",2) , "-" , sigma))
+            Bernoulli.append(B_2n)
+        return Bernoulli
+#伯努利余项:[B_0,B_2,...,B_2n],B_2n=[1/(2n+1)][(2n-1)/2-Σi(1→n-1):(C(2i,2n+1)*B_2i)]
