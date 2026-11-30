@@ -29,10 +29,12 @@ def mode_choose():
 
 def run(shift):
     """这是主程序运行函数喵"""
-    put_stack=t.token.findall(input("我需要算什么喵："))
-    #分词入栈
-    t.adjustment(shift)
+    put=input("我需要算什么喵,回车下班喵:") if not shift else input("我需要算什么喵,输入p重设精度喵,回车下班喵:")
+    if not put:raise SystemExit
+    t.adjustment(put)
     #精度调节
+    put_stack=t.token.findall(put)
+    #分词入栈
     try:
         answer=t.transstr(s.stack(put_stack))
         mode_choose()
@@ -46,6 +48,5 @@ def run(shift):
             print(f"答案是{answer}喵")
     except ZeroDivisionError:print("分母不能为0喵")
     except OverflowError:print("太大了喵，算不出来了喵")
-    except s.EmptyError:print("这根本没东西可算喵")
-    except c.CalculateError:print("算不了喵")
+    except c.CalculateError as ce:print(ce)
     #答案出栈

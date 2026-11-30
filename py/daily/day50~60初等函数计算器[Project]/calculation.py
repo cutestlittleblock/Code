@@ -2,6 +2,7 @@
 """
 计算包\n
 基于浮点数缩放为大整数进行计算\n
+函数传参规则:字符串为原始数值,整数和浮点数为缩放后的数值,元组为(实部,虚部)的复数,列表为[分子,分母]的分式\n
 传入与返回值均为网格值(真值*zoom)的整数结果\n
 方块函数为模块内调用且只由模块内一般函数传缩放后参数故无需内部缩放\n
 """
@@ -335,14 +336,14 @@ def gamma(x,o):
             #去分式
             r,i=(x if isinstance(x,tuple) else (x,0))
             if i == 0 and r % zoom == 0 and r < 0:raise CalculateError("负整数阶乘为无定义极点喵,趋于∞喵")
-            N=int((t.precision+3)/2.73)
+            N=max(10,int((t.precision+3)/2.73)+1)
             #Γ函数只对大数精确，故我们将较小的输入抬升N个数构成斯特林精度项(用Γ((z+1)+N)间接计算gamma(z))，若输入足够大则Stirling=0
-            #N由精度决定:N=(p+3)/e
-            Stirling=max(0,(N*zoom-r)//zoom)
+            #N由精度决定:N=(p+3)/(2pi/ln10)≈(p+3)/2.73,向上取整,不足10时取10
+            stirling=max(0,(N*zoom-r)//zoom)
             #斯特林精度项
-            Bn=B2(int(3.14*N))
+            bernoulli=B2(int(3.14*N))
             #伯努利余项
-            Z=(r+(Stirling+1)*zoom,i)
+            Z=(r+(stirling+1)*zoom,i)
             #gamma(z)不好直接处理,加入一个大的精度项实现近似处理Γ(z+(Stirling+1))=gamma(Z)
             LnZ=basic(
                       basic(
@@ -351,16 +352,19 @@ def gamma(x,o):
                                   ) , "-" , Z
                             ), "+" , (ln2()+ln(pi()))//2
                       )#我们用Lnx表示ln(x!)即ln(gamma(x))
-            w=Z
-            for b in Bn:
-                w=basic(w,"*",Z*Z)
-                Bn=basic(b,"/",w)
+            w=Z;squaZ=basic(Z,"*",Z)
+            for i,b in enumerate(bernoulli):
+                if i == 0:continue
+                #跳过B_0
+                Bn=basic(basic(b,"/",[(2*i)*(2*i-1),1]),"/",w)
                 LnZ=basic(LnZ,"+",Bn)
+                w=basic(w,"*",squaZ)
             #伯努利余项Bn=∑(B/Z^(2k+1)),k=0→n
             #LnZ=(Z-1/2)ln(Z)-Z+ln(2pi)/2+Bn
-            gammaZ=exp(LnZ)
-            for n in range(Stirling,0,-1):gammaz=basic(gammaZ,"/",(r+n*zoom,i))
+            gammaz=exp(LnZ)
+            for n in range(stirling,0,-1):gammaz=basic(gammaz,"/",(r+n*zoom,i))
             #gamma(z)=gamma(Z)/Stirling!=gamma(Z)/Striling/Striling-1/...=Γ(z+1)
+            #Stirling=0时gamma(Z)=gamma(z)
             return gammaz if isinstance(x,tuple) else gammaz[0]
 
 #---defblock---#
@@ -476,26 +480,24 @@ def ln10():
 #---defblock---#
 
 Bernoulli=[[1,1]]
-#伯努利余项缓存
+#伯努利数列缓存
 def B2(n):
-    if n < len(Bernoulli)+1:return Bernoulli
+    if n < len(Bernoulli):return Bernoulli
     #缓存命中
     else:
     #缓存未命中
-        while n < len(Bernoulli):
+        m=len(Bernoulli)
+        for m in range(m,n+1):
         #加项
-            sigma=0
-            for i,b in enumerate(Bernoulli):
-                i+=1
-
-                C=2*n+1;behind=2*n
-                for _ in range(2*i):
-                    C*=behind;behind-=1
-                C=C//(2*i)
-                #计算组合数
-                sigma=sigma+(C*b)
+            sigma=[0,1]
+            for i in range(1,m):
             #计算Σ
-            B_2n=basic(basic("1","//",f"{2*n+1}") , "*" , basic(basic(f"{2*n-1}","//",2) , "-" , sigma))
-            Bernoulli.append(B_2n)
+                b=Bernoulli[i];C=1
+                for j in range(2*i):C=C*(2*m+1-j)//(j+1)
+                #计算组合数
+                sigma=basic(sigma,"+",basic([C,1],"*",b))
+            
+            B_2m=basic([1,2*m+1],"*",basic([2*m-1,2],"-",sigma))
+            Bernoulli.append(B_2m)
         return Bernoulli
-#伯努利余项:[B_0,B_2,...,B_2n],B_2n=[1/(2n+1)][(2n-1)/2-Σi(1→n-1):(C(2i,2n+1)*B_2i)]
+#伯努利数列:[B_0,B_2,...,B_2n],B_2n=[1/(2n+1)][(2n+1)/2-Σi(1→n-1):(C(2n+1,2i)*B_2i)]

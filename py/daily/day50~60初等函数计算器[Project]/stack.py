@@ -112,5 +112,5 @@ def stack(put):
     #清栈
         y=num.pop();x=num.pop();o=ope.pop()
         num.append(c.basic(x,o,y))
-
-    return num[0]#答案
+    return num[0]
+    #答案
