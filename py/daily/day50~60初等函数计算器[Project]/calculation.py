@@ -365,7 +365,7 @@ def gamma(x,o):
             for n in range(stirling,0,-1):gammaz=basic(gammaz,"/",(r+n*zoom,i))
             #gamma(z)=gamma(Z)/Stirling!=gamma(Z)/Striling/Striling-1/...=Γ(z+1)
             #Stirling=0时gamma(Z)=gamma(z)
-            return gammaz if isinstance(x,tuple) else gammaz[0]
+            return gammaz if isinstance(x,tuple) or isinstance(x,int) else gammaz[0]
 
 #---defblock---#
 
