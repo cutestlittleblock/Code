@@ -77,7 +77,7 @@ def stack(put):
                 num.append(c.basic(x,o,y))
             ope.pop()
 
-            if p == ">":num.append(c.absorlute(num.pop()))
+            if p == ">":num.append(c.absolute(num.pop()))
             #绝对值判断
             if i < len(put)-1 and put[i+1] in (*function_tuple,"(","<",*constent,"i"):
             #隐乘法判断

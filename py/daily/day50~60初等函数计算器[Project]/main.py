@@ -49,4 +49,5 @@ def run(shift):
     except ZeroDivisionError:print("分母不能为0喵")
     except OverflowError:print("太大了喵，算不出来了喵")
     except c.CalculateError as ce:print(ce)
+    except s.EmptyError:print("这根本没东西可算喵")
     #答案出栈

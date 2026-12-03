@@ -47,7 +47,7 @@ def basic(x,o,y):
                 "+":lambda x,y:x+y,"-":lambda x,y:x-y,
                 "*":lambda x,y:x*y//zoom,"@":lambda x,y:x*y,
                 "/":lambda x,y:reduce([x,y]),"//":lambda x,y:(x*zoom)//y,"%":lambda x,y:x%y,
-                "^":lambda x,y:exponent(x,y),"~":lambda x,y:(ln(x)*zoom)//ln(y)
+                "^":lambda x,y:exponent(x,y),"~":lambda x,y:(ln(y)*zoom)//ln(x)
                 }#推导式
     #初始化声明
     if isinstance(x,tuple) or isinstance(y,tuple):
@@ -61,7 +61,7 @@ def basic(x,o,y):
         elif o in ("*","@"):return (evaluation[o](xr,yr)-evaluation[o](xi,yi),evaluation[o](xr,yi)+evaluation[o](xi,yr))
         elif o == "/":return (evaluation["//"](xr*yr+xi*yi,yi*yi+yr*yr),evaluation["//"](xi*yr-xr*yi,yi*yi+yr*yr))
         elif o == "^":return exponent(x,y)
-        elif o == "~":return basic(ln(x),"//",ln(y))
+        elif o == "~":return basic(ln(y),"//",ln(x))
         else:raise CalculateError("复数不能整除喵" if o=="//" else "复数不能取模喵")
 
     if isinstance(x,list) or isinstance(y,list):
@@ -72,7 +72,7 @@ def basic(x,o,y):
         if o in ("*","@"):return reduce([sorx*sory,dendx*dendy])
         if o == "/":return reduce([sorx*dendy,dendx*sory])
         if o == "^":return reduce([exponent(sorx,y),exponent(dendx,y)])
-        if o == "~":return basic([ln(sorx)-ln(dendx),"//",ln(sory)-ln(dendy)])
+        if o == "~":return basic([ln(sory)-ln(dendy),"//",ln(sorx)-ln(dendx)])
         if o == "//":return (x[0]*zoom)//x[1]
         if o == "%":return basic(x,"//",None)%basic(y,"//",None)
 
@@ -232,8 +232,7 @@ def ln(x):
     """
     if isinstance(x,list):x=basic(x,"//",None)
     #去分式
-    if x == 2*10**t.P:return 2*arth(basic("1","/","3"))
-    if x == 10*10**t.P:return basic(3*ln2(),"+",basic(2 , "*" , arth(basic("5","/","4")) ))
+    if x == 2*10**t.P:return 2*arth([1,3])                     
     #ln2,ln10的特殊值处理
     lnx=None;k=0
     if isinstance(x,tuple):
@@ -275,14 +274,14 @@ def exponent(x,y):
         if isinstance(y,list):
         #分式幂处理
             sor,dend=y;d=basic(y,"//",None);I=d//zoom;D=d%zoom
-            A=absolute(basic(ipow(x,I),"*",exp(basic(D,"*",ln(x)))))
+            A=basic(ipow(x,I),"*",exp(basic(D,"*",ln(x))))
             #初始化声明
             if x > 0:return A
             #正底数处理
             else:
             #负底数处理
-                if dend%2:return -A if sor%2 else A
-                else:return basic(ipow(x,I),"*",exp(basic(D,"*",ln(x))))
+                if dend%2:return -absolute(A) if sor%2 else absolute(A)
+                else:return A
         else:
         #非分式幂处理
             if y%zoom == 0:return ipow(x,y//zoom)
@@ -353,10 +352,10 @@ def gamma(x,o):
                             ), "+" , (ln2()+ln(pi()))//2
                       )#我们用Lnx表示ln(x!)即ln(gamma(x))
             w=Z;squaZ=basic(Z,"*",Z)
-            for i,b in enumerate(bernoulli):
-                if i == 0:continue
+            for k,b in enumerate(bernoulli):
+                if k == 0:continue
                 #跳过B_0
-                Bn=basic(basic(b,"/",[(2*i)*(2*i-1),1]),"/",w)
+                Bn=basic(basic(b,"/",[(2*k)*(2*k-1),1]),"/",w)
                 LnZ=basic(LnZ,"+",Bn)
                 w=basic(w,"*",squaZ)
             #伯努利余项Bn=∑(B/Z^(2k+1)),k=0→n
@@ -416,12 +415,19 @@ def hyperbolic(o,x):
     """双曲函数用于计算sh(x)/ch(x)/th(x)喵"""
     if isinstance(x,list):x=basic(x,"//",None)
     #去分式
-    shx=(exp(x)-exp(-x))//2;chx=(exp(x)+exp(-x))//2
+    shx=None;chx=None;shz=None;chz=None
+    if not isinstance(x,tuple):shx=(exp(x)-exp(-x))//2;chx=(exp(x)+exp(-x))//2
+    #实数域双曲函数
+    else:
+    #复数域双曲函数
+        shz=basic(basic(exp(x),"-",exp(basic(0,"-",x))),"/","2")
+        chz=basic(basic(exp(x),"+",exp(basic(0,"-",x))),"/","2")
+
     evaluation={
-                "sh":lambda:shx,"sinh":lambda:shx,
-                "ch":lambda:chx,"cosh":lambda:chx,
-                "th":lambda:basic(shx,"//",chx),
-                "tanh":lambda:basic(shx,"//",chx)
+                "sh":lambda:shx if shx != None else shz,"sinh":lambda:shx if shx != None else shz,
+                "ch":lambda:chx if chx != None else chz,"cosh":lambda:chx if chx != None else chz,
+                "th":lambda:basic(shx,"/",chx) if shx != None else basic(shz,"/",chz),
+                "tanh":lambda:basic(shx,"/",chx) if chx != None else basic(shz,"/",chz)
                 }#推导式
     return evaluation[o]()
 
@@ -432,11 +438,15 @@ def antrigonometric(o,x):
     """反三角函数用于计算arcsin(x)/arccos(x)/arctan(x)喵"""
     if isinstance(x,list):x=basic(x,"//",None)
     #去分式
+    if not isinstance(x,tuple):
+        if absolute(x) == zoom and o in ("arcsin","asin"):return (pi()//2 if x > 0 else -pi()//2)
+        if absolute(x) == zoom and o in ("arccos","acos"):return (0 if x > 0 else pi())
+    #特殊值±1计算
     evaluation={
-                "arcsin":lambda:arctan(basic(x,"//",exp(ln(1-x*x)//2))),
-                "asin":lambda:arctan(basic(x,"//",exp(ln(1-x*x)//2))),
-                "arccos":lambda:pi()//2-arctan(basic(x,"//",exp(ln(1-x*x)//2))),
-                "acos":lambda:pi()//2-arctan(basic(x,"//",exp(ln(1-x*x)//2))),
+                "arcsin":lambda:arctan(basic(x,"/",exp(basic(ln(basic(zoom,"-",basic(x,"*",x))),"//","2")))),
+                "asin":lambda:arctan(basic(x,"/",exp(basic(ln(basic(zoom,"-",basic(x,"*",x))),"//","2")))),
+                "arccos":lambda:pi()//2-arctan(basic(x,"/",exp(basic(ln(basic(zoom,"-",basic(x,"*",x))),"//","2")))),
+                "acos":lambda:pi()//2-arctan(basic(x,"/",exp(basic(ln(basic(zoom,"-",basic(x,"*",x))),"//","2")))),
                 "arctan":lambda:arctan(x),"atan":lambda:arctan(x)
                 }
     return evaluation[o]()
@@ -449,9 +459,12 @@ def anhyperbolic(o,x):
     if isinstance(x,list):x=basic(x,"//",None)
     #去分式
     evaluation={
-                "arsh":lambda:ln(x+exp(ln(x*x+1)//2)),"ash":lambda:ln(x+exp(ln(x*x+1)//2)),
-                "arsinh":lambda:ln(x+exp(ln(x*x+1)//2)),"arch":lambda:ln(x+exp(ln(x*x-1)//2)),
-                "ach":lambda:ln(x+exp(ln(x*x-1)//2)),"arcosh":lambda:ln(x+exp(ln(x*x-1)//2)),
+                "arsh":lambda:ln(basic(x,"+",basic(basic(basic(x,"*",x),"+",zoom),"^",[1,2]))),
+                "ash":lambda:ln(basic(x,"+",basic(basic(basic(x,"*",x),"+",zoom),"^",[1,2]))),
+                "arsinh":lambda:ln(basic(x,"+",basic(basic(basic(x,"*",x),"+",zoom),"^",[1,2]))),
+                "arch":lambda:ln(basic(x,"+",basic(basic(basic(x,"*",x),"-",zoom),"^",[1,2]))),
+                "ach":lambda:ln(basic(x,"+",basic(basic(basic(x,"*",x),"-",zoom),"^",[1,2]))),
+                "arcosh":lambda:ln(basic(x,"+",basic(basic(basic(x,"*",x),"-",zoom),"^",[1,2]))),
                 "arth":lambda:arth(x),"ath":lambda:arth(x),"artanh":lambda:arth(x)
                 }#推导式
     return evaluation[o]()
@@ -465,7 +478,7 @@ def e():
     return Euler[t.P]
 #泰勒展开:e=exp(1)=1+1/1!+1/2!+1/3!+...+1/n!+...
 def pi():
-    if t.P not in Ludolphine:Ludolphine[t.P]=16*arctan(10**t.P//5)-4*arctan(10**t.P//239)
+    if t.P not in Ludolphine:Ludolphine[t.P]=16*arctan([1,5])-4*arctan([1,239])
     return Ludolphine[t.P]
 #马青公式:pi=16*arctan(1/5)-4*arctan(1/239)
 def ln2():
@@ -475,7 +488,7 @@ def ln2():
 def ln10():
     if t.P not in Xlog:Xlog[t.P]=ln(10*10**t.P)
     return Xlog[t.P]
-#莫比乌斯变换:lnx=2arth((x-1)/(x+1));ln10=3ln2+ln(5/4)=3ln2+2*arth(5/4)
+#莫比乌斯变换:lnx=2arth((x-1)/(x+1));ln10=3ln2+ln(5/4)=3ln2+2*arth(1/9)
 
 #---defblock---#
 
