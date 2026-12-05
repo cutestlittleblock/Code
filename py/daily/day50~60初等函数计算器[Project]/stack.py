@@ -30,7 +30,7 @@ def functpop(o,x):
 def stack(put):
     """该函数用于将输入栈进行分栈计算喵，并返回最终结果喵"""
     num=[];ope=[]#双栈
-    constent={"e":c.e(),"π":c.pi(),"pi":c.pi(),"inf":c.inf}#常数
+    constent={"e":c.e(),"π":c.pi(),"pi":c.pi()}#常数
     operator_tuple=("+","-","*","/","//","%","@","^","~","!","!!")#算符组
     function_tuple=(
                     "sin","cos","tan","cot","sec","csc",#三角函数

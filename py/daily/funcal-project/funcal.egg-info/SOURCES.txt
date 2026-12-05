@@ -1,0 +1,10 @@
+pyproject.toml
+funcal/__init__.py
+funcal/calculation.py
+funcal/funcal.py
+funcal/stack.py
+funcal/transformer.py
+funcal.egg-info/PKG-INFO
+funcal.egg-info/SOURCES.txt
+funcal.egg-info/dependency_links.txt
+funcal.egg-info/top_level.txt

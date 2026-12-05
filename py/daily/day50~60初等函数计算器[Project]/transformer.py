@@ -69,4 +69,5 @@ def transstr(N):
     if isinstance(N,list):return N
     #分式答案处理
     A=str(((N if N>=0 else -N)+zoom//2)//zoom).zfill(precision+1)
-    return ("-" if N<0 else "")+A[:-precision]+"."+A[-precision:]
+    A=("-" if N<0 else "")+A[:-precision]+"."+A[-precision:]
+    return A if precision else A.replace(".","")

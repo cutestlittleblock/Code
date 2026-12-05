@@ -14,7 +14,7 @@ except ModuleNotFoundError:pass
 #调用打包复制工具(可删,以下为正文)
 #=========计算包=========#
 import transformer as t;import information
-inf=1e303;zoom=None;block_set={"reduce","arg","ipow","exp","arctan","arth","ln"}
+zoom=None;block_set={"reduce","arg","ipow","exp","arctan","arth","ln"}
 class CalculateError(Exception):pass
 #初始化声明
 
@@ -296,6 +296,11 @@ def exponent(x,y):
 @Zoom
 def absolute(x):
     """绝对值函数用于计算绝对值和模长喵"""
+    if isinstance(x, list):
+        x[0] = x[0] if x[0] >= 0 else -x[0]
+        x[1] = x[1] if x[1] >= 0 else -x[1]
+        return x
+    #分式绝对值运算
     if isinstance(x,tuple):return exponent(ipow(x[0],2)+ipow(x[1],2),zoom//2)
     #复数模运算:(xr^2+xi^2)^(1/2)
     return(x if x >= 0 else -x)
