@@ -14,8 +14,14 @@ from . import transformer as t
 
 #---defblock---#
 
-def cal(issue, precision: int = 3, fraction: bool = False) -> "int | float | str":
-    """Accept a given string issue and return the result of the issue in string format."""
+def cal(issue, precision: int = 3, fraction: bool = False) -> "int | float | complex | str":
+    """
+    Accept a given string issue and return the result of the issue in string format.
+
+    Return int or complex if precision=0; Return float or complex if 0<presision<=15; Return str if precision>15
+
+    Return a str like "x/y" if fraction is True
+    """
     t.set_precision(precision)
     # set precision.
     if not isinstance(issue, str):

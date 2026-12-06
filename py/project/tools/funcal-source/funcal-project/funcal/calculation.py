@@ -82,8 +82,8 @@ def basic(
         # x=xr+xi*i; y=yr+yi*i; x*y=(xr*yr-xi*yi)+(xr*yi+xi*yr)*i
         if o == "/":
             return (
-                    evaluation["//"]( (xr * yr + xi * yi), (yi * yi + yr * yr) ),
-                    evaluation["//"]( (xi * yr - xr * yi), (yi * yi + yr * yr) )
+                    evaluation["//"]( ( (xr * yr) + (xi * yi) ), ( (yi * yi) + (yr * yr) ) ),
+                    evaluation["//"]( ( (xi * yr) - (xr * yi) ), ( (yi * yi) + (yr * yr) ) )
                     )
         # x=xr+xi*i; y=yr+yi*i; x/y=((xr*yr+xi*yi)/(yi^2+yr^2))+((xi*yr-xr*yi)/(yi^2+yr^2))*i
         if o == "^":
