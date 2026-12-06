@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pack"
+dynamic = ["version"]
+description = "Use to copy files to a given path in a given form"
+requires-python = ">=3.8"
+
+[tool.setuptools]
+packages = ["pack"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pack.__version__"}

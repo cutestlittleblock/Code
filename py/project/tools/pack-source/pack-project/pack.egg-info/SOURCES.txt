@@ -1,0 +1,7 @@
+pyproject.toml
+pack/__init__.py
+pack/pack.py
+pack.egg-info/PKG-INFO
+pack.egg-info/SOURCES.txt
+pack.egg-info/dependency_links.txt
+pack.egg-info/top_level.txt

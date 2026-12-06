@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: pack
+Version: 1.0.0
+Summary: Use to copy files to a given path in a given form
+Requires-Python: >=3.8
