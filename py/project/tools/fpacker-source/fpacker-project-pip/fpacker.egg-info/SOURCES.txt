@@ -1,0 +1,7 @@
+pyproject.toml
+fpacker/__init__.py
+fpacker/fpacker.py
+fpacker.egg-info/PKG-INFO
+fpacker.egg-info/SOURCES.txt
+fpacker.egg-info/dependency_links.txt
+fpacker.egg-info/top_level.txt
